@@ -35,9 +35,25 @@ export function setupShots(game) {
                     game.world.tiles[4].moist = true;
                     game.world.tiles[4].crop = { type: 'parsnip', stage: 4, growth: 1.0 };
 
-                    // Bed 5: Dry empty bed
-                    game.world.tiles[5].moist = false;
-                    game.world.tiles[5].crop = null;
+                    // Bed 5: Berry budding (stage 3)
+                    game.world.tiles[5].moist = true;
+                    game.world.tiles[5].crop = { type: 'berry', stage: 3, growth: 0.8 };
+
+                    // Bed 6: Pumpkin growing (stage 2)
+                    game.world.tiles[6].moist = true;
+                    game.world.tiles[6].crop = { type: 'pumpkin', stage: 2, growth: 0.55 };
+
+                    // Beds 8, 9, 16: more crops for a lived-in garden
+                    game.world.tiles[8].moist = true;
+                    game.world.tiles[8].crop = { type: 'berry', stage: 4, growth: 1.0 };
+                    game.world.tiles[9].moist = true;
+                    game.world.tiles[9].crop = { type: 'pumpkin', stage: 3, growth: 0.85 };
+                    game.world.tiles[16].moist = true;
+                    game.world.tiles[16].crop = { type: 'parsnip', stage: 2, growth: 0.5 };
+
+                    // Bed 7: Dry empty bed
+                    game.world.tiles[7].moist = false;
+                    game.world.tiles[7].crop = null;
                 }
 
                 game.inventory.coins = 285;
