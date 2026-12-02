@@ -1,141 +1,253 @@
-// Drawing only: the world's state and the current screen in, pixels out. The 1280x720 playfield
-// is scaled to fit the window and centred, the margin filled with the backdrop colour. Flat
-// rectangles and circles, canvas text for the HUD and the panels. Text that holds a number is
-// rebuilt only when the number changes, so a frame allocates nothing.
-import { FIELD, FONT, LIVES, PALETTE } from './config.js';
-import { KIND_COIN } from './world.js';
+import { CONFIG } from './config.js';
 
-export const SCREEN_TITLE = 'title';
-export const SCREEN_PLAY = 'play';
-export const SCREEN_PAUSED = 'paused';
-export const SCREEN_OVER = 'over';
+export const Render = {
+    drawBackground(ctx, season) {
+        const tint = CONFIG.seasonTints[season] || CONFIG.seasonTints.Spring;
+        ctx.fillStyle = tint.sky;
+        ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
 
-/** The panel's width; its height grows with its lines: room for the title, the lines and the prompt. */
-const PANEL = { width: 600, top: 134, line: 34, bottom: 70 };
-const LIFE_SIZE = 20;
-const LIFE_GAP = 8;
+        // Rolling hills background
+        ctx.fillStyle = season === 'Winter' ? '#b2bec3' : '#a3cb38';
+        ctx.beginPath();
+        ctx.moveTo(0, 320);
+        ctx.quadraticCurveTo(300, 260, 600, 310);
+        ctx.quadraticCurveTo(800, 340, CONFIG.canvasWidth, 290);
+        ctx.lineTo(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        ctx.lineTo(0, CONFIG.canvasHeight);
+        ctx.fill();
 
-function cachedLabel(prefix) {
-  let value = -1;
-  let text = '';
-  return function label(next) {
-    if (next !== value) {
-      value = next;
-      text = prefix + next;
+        ctx.fillStyle = season === 'Winter' ? '#dfe6e9' : '#10ac84';
+        ctx.beginPath();
+        ctx.moveTo(0, 380);
+        ctx.quadraticCurveTo(400, 340, CONFIG.canvasWidth, 370);
+        ctx.lineTo(CONFIG.canvasWidth, CONFIG.canvasHeight);
+        ctx.lineTo(0, CONFIG.canvasHeight);
+        ctx.fill();
+
+        ctx.fillStyle = tint.ambient;
+        ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
+    },
+
+    drawWorld(ctx, world, input) {
+        const startX = CONFIG.gridOffsetX;
+        const startY = CONFIG.gridOffsetY;
+        const tileSize = CONFIG.tileSize;
+
+        for (const tile of world.tiles) {
+            const tx = startX + tile.col * tileSize;
+            const ty = startY + tile.row * tileSize;
+
+            ctx.save();
+            ctx.fillStyle = tile.moist ? '#59381c' : '#8d5524';
+            ctx.strokeStyle = '#3d2314';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(tx + 4, ty + 4, tileSize - 8, tileSize - 8, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Furrow lines
+            ctx.strokeStyle = tile.moist ? '#3d2314' : '#6b3f18';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tx + 12, ty + 20);
+            ctx.lineTo(tx + tileSize - 12, ty + 20);
+            ctx.moveTo(tx + 12, ty + 36);
+            ctx.lineTo(tx + tileSize - 12, ty + 36);
+            ctx.moveTo(tx + 12, ty + 52);
+            ctx.lineTo(tx + tileSize - 12, ty + 52);
+            ctx.stroke();
+
+            const hoverTile = world.getTileAtCanvasPos(input.canvasX, input.canvasY);
+            if (hoverTile === tile) {
+                ctx.strokeStyle = '#ffeaa7';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(tx + 2, ty + 2, tileSize - 4, tileSize - 4);
+            }
+
+            if (tile.crop) {
+                Render.drawCrop(ctx, tx + tileSize / 2, ty + tileSize / 2, tile.crop);
+            }
+
+            ctx.restore();
+        }
+    },
+
+    drawCrop(ctx, cx, cy, crop) {
+        const def = CONFIG.crops[crop.type];
+        if (!def) return;
+
+        const stage = crop.stage;
+        ctx.save();
+
+        if (stage === 0) {
+            ctx.fillStyle = def.seedColor;
+            ctx.beginPath();
+            ctx.arc(cx, cy + 10, 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (stage === 1) {
+            ctx.fillStyle = '#2ed573';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + 6, 4, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = def.color;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 2, 6, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (stage === 2) {
+            ctx.fillStyle = '#2ed573';
+            ctx.fillRect(cx - 2, cy - 4, 4, 16);
+            ctx.fillStyle = def.color;
+            ctx.beginPath();
+            ctx.arc(cx - 8, cy - 8, 8, 0, Math.PI * 2);
+            ctx.arc(cx + 8, cy - 8, 8, 0, Math.PI * 2);
+            ctx.arc(cx, cy - 14, 9, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (stage === 3) {
+            ctx.fillStyle = '#2ed573';
+            ctx.fillRect(cx - 3, cy - 8, 6, 20);
+            ctx.fillStyle = def.color;
+            for (let i = 0; i < 4; i++) {
+                const angle = (i * Math.PI / 2);
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(angle) * 10, cy - 10 + Math.sin(angle) * 6, 9, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (stage >= 4) {
+            ctx.fillStyle = '#2ed573';
+            ctx.fillRect(cx - 4, cy - 10, 8, 22);
+
+            ctx.fillStyle = def.ripeColor;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 12, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#2f3640';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(cx - 6, cy - 16, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    },
+
+    drawWateringCanCursor(ctx, input) {
+        const mx = input.canvasX;
+        const my = input.canvasY;
+
+        ctx.save();
+        ctx.translate(mx + 10, my - 10);
+        ctx.rotate(-0.2);
+
+        ctx.fillStyle = '#0984e3';
+        ctx.strokeStyle = '#2d3436';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-12, -8, 24, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(12, -2);
+        ctx.lineTo(24, -12);
+        ctx.lineTo(26, -8);
+        ctx.lineTo(12, 4);
+        ctx.fillStyle = '#74b9ff';
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(-12, 0, 8, Math.PI / 2, Math.PI * 1.5);
+        ctx.stroke();
+
+        ctx.restore();
+    },
+
+    drawTitleScreen(ctx) {
+        ctx.fillStyle = '#1e272e';
+        ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
+
+        ctx.fillStyle = '#05c46b';
+        ctx.beginPath();
+        ctx.arc(480, 420, 250, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
+
+        ctx.font = 'bold 56px sans-serif';
+        ctx.fillStyle = '#ffdd59';
+        ctx.textAlign = 'center';
+        ctx.fillText('THISTLEBROOK', CONFIG.canvasWidth / 2, 180);
+
+        ctx.font = '22px sans-serif';
+        ctx.fillStyle = '#dcdde1';
+        ctx.fillText('A Season-Driven Cozy Gardening Sim', CONFIG.canvasWidth / 2, 230);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.beginPath();
+        ctx.roundRect(CONFIG.canvasWidth / 2 - 240, 280, 480, 140, 16);
+        ctx.fill();
+
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillStyle = '#f5f6fa';
+        ctx.fillText('CONTROLS:', CONFIG.canvasWidth / 2, 310);
+        ctx.font = '15px sans-serif';
+        ctx.fillStyle = '#dcdde1';
+        ctx.fillText('• Mouse Click: Water soil, Plant seeds, Harvest ripe crops', CONFIG.canvasWidth / 2, 340);
+        ctx.fillText('• Hotbar [1-6] or Shop: Select seeds & sell crops', CONFIG.canvasWidth / 2, 365);
+        ctx.fillText('• [SPACEBAR]: Advance to Next Day', CONFIG.canvasWidth / 2, 390);
+
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillStyle = '#55efc4';
+        ctx.fillText('✨ CLICK ANYWHERE TO START GARDENING ✨', CONFIG.canvasWidth / 2, 470);
+        ctx.textAlign = 'left';
+    },
+
+    drawSummaryScreen(ctx, inventory, seasons) {
+        ctx.fillStyle = 'rgba(30, 39, 46, 0.85)';
+        ctx.fillRect(0, 0, CONFIG.canvasWidth, CONFIG.canvasHeight);
+
+        const boxW = 520;
+        const boxH = 380;
+        const boxX = (CONFIG.canvasWidth - boxW) / 2;
+        const boxY = (CONFIG.canvasHeight - boxH) / 2;
+
+        ctx.fillStyle = '#f5f6fa';
+        ctx.strokeStyle = '#2f3640';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillStyle = '#2f3640';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌾 YEAR COMPLETED! 🌾', CONFIG.canvasWidth / 2, boxY + 50);
+
+        ctx.font = '16px sans-serif';
+        ctx.fillStyle = '#718093';
+        ctx.fillText('You have completed all 4 seasons of Thistlebrook.', CONFIG.canvasWidth / 2, boxY + 85);
+
+        ctx.fillStyle = '#edf2f7';
+        ctx.beginPath();
+        ctx.roundRect(boxX + 40, boxY + 110, boxW - 80, 150, 10);
+        ctx.fill();
+
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillStyle = '#2d3436';
+        ctx.fillText(`Total Crops Harvested: ${inventory.totalHarvestCount}`, CONFIG.canvasWidth / 2, boxY + 150);
+        ctx.fillText(`Final Coin Wealth: 🪙 ${inventory.coins}`, CONFIG.canvasWidth / 2, boxY + 190);
+        ctx.fillText(`Parsnips: ${inventory.harvests.parsnip} | Berries: ${inventory.harvests.berry} | Pumpkins: ${inventory.harvests.pumpkin}`, CONFIG.canvasWidth / 2, boxY + 230);
+
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillStyle = '#0984e3';
+        ctx.fillText('PRESS [ENTER] TO START A NEW YEAR', CONFIG.canvasWidth / 2, boxY + 320);
+
+        ctx.textAlign = 'left';
     }
-    return text;
-  };
-}
-
-export function createRenderer(canvas) {
-  const context = canvas.getContext('2d');
-  const view = { scale: 1, x: 0, y: 0 };
-  const scoreLabel = cachedLabel('Score ');
-  const levelLabel = cachedLabel('Level ');
-  const finalLabel = cachedLabel('Score ');
-  const bestLabel = cachedLabel('Best ');
-
-  function resize() {
-    const ratio = window.devicePixelRatio || 1;
-    const width = Math.round(window.innerWidth * ratio);
-    const height = Math.round(window.innerHeight * ratio);
-    canvas.width = width;
-    canvas.height = height;
-    view.scale = Math.min(width / FIELD.width, height / FIELD.height);
-    view.x = (width - FIELD.width * view.scale) / 2;
-    view.y = (height - FIELD.height * view.scale) / 2;
-  }
-
-  const fonts = new Map();
-  function text(value, x, y, size, color, align) {
-    if (!fonts.has(size)) fonts.set(size, `${size}px ${FONT}`);
-    context.font = fonts.get(size);
-    context.fillStyle = color;
-    context.textAlign = align;
-    context.fillText(value, x, y);
-  }
-
-  function drawField(state) {
-    context.fillStyle = PALETTE.sky;
-    context.fillRect(0, 0, FIELD.width, FIELD.height);
-    context.fillStyle = PALETTE.ground;
-    context.fillRect(0, FIELD.groundY, FIELD.width, FIELD.height - FIELD.groundY);
-
-    const items = state.items;
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index];
-      if (!item.active) continue;
-      if (item.kind === KIND_COIN) {
-        context.fillStyle = PALETTE.coin;
-        context.beginPath();
-        context.arc(item.x + item.width / 2, item.y + item.height / 2, item.width / 2, 0, Math.PI * 2);
-        context.fill();
-      } else {
-        context.fillStyle = PALETTE.block;
-        context.fillRect(item.x, item.y, item.width, item.height);
-      }
-    }
-
-    const player = state.player;
-    // Blink while invulnerable after a hit: hidden on every other tenth of a second.
-    if (player.invulnerable === 0 || Math.floor(player.invulnerable * 10) % 2 === 1) {
-      context.fillStyle = PALETTE.player;
-      context.fillRect(player.x, player.y, player.width, player.height);
-    }
-  }
-
-  function drawHud(state) {
-    context.textBaseline = 'top';
-    text(scoreLabel(state.score), 24, 20, 28, PALETTE.text, 'left');
-    text(levelLabel(state.level), FIELD.width / 2, 20, 28, PALETTE.text, 'center');
-    const firstLife = FIELD.width - 24 - LIVES * (LIFE_SIZE + LIFE_GAP) + LIFE_GAP;
-    text('Lives', firstLife - 12, 20, 28, PALETTE.text, 'right');
-    for (let life = 0; life < LIVES; life += 1) {
-      context.fillStyle = life < state.lives ? PALETTE.player : PALETTE.ground;
-      context.fillRect(firstLife + life * (LIFE_SIZE + LIFE_GAP), 24, LIFE_SIZE, LIFE_SIZE);
-    }
-  }
-
-  function drawPanel(title, lines, prompt) {
-    const height = PANEL.top + lines.length * PANEL.line + PANEL.bottom;
-    const x = (FIELD.width - PANEL.width) / 2;
-    const y = (FIELD.height - height) / 2;
-    context.fillStyle = PALETTE.panel;
-    context.fillRect(x, y, PANEL.width, height);
-    context.textBaseline = 'alphabetic';
-    text(title, FIELD.width / 2, y + 78, 48, PALETTE.text, 'center');
-    for (let index = 0; index < lines.length; index += 1) {
-      text(lines[index], FIELD.width / 2, y + PANEL.top + index * PANEL.line, 22, PALETTE.muted, 'center');
-    }
-    text(prompt, FIELD.width / 2, y + height - 40, 24, PALETTE.coin, 'center');
-  }
-
-  const TITLE_LINES = ['Dodge the red blocks. Catch the gold coins.', 'Move with ← → or A D.  Pause with P.', ''];
-  const PAUSED_LINES = ['The blocks will wait for you.'];
-  const OVER_LINES = ['', ''];
-
-  /** Paint one frame: the field, then the HUD or a panel for the screen the game is on. */
-  function draw(state, screen, best) {
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.fillStyle = PALETTE.backdrop;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-    drawField(state);
-    if (screen === SCREEN_TITLE) {
-      TITLE_LINES[2] = bestLabel(best);
-      drawPanel('Block Dodger', TITLE_LINES, 'Press Space or click to start');
-      return;
-    }
-    drawHud(state);
-    if (screen === SCREEN_PAUSED) drawPanel('Paused', PAUSED_LINES, 'Press P to resume');
-    else if (screen === SCREEN_OVER) {
-      OVER_LINES[0] = finalLabel(state.score);
-      OVER_LINES[1] = bestLabel(best);
-      drawPanel('Game over', OVER_LINES, 'Press Space or click to play again');
-    }
-  }
-
-  resize();
-  window.addEventListener('resize', resize);
-  return { draw };
-}
+};

@@ -1,61 +1,60 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+export const CONFIG = {
+    canvasWidth: 960,
+    canvasHeight: 540,
+    gridCols: 8,
+    gridRows: 5,
+    tileSize: 72,
+    gridOffsetX: 180,
+    gridOffsetY: 120,
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
+    startingCoins: 50,
+    daysPerSeason: 10,
+    seasons: ['Spring', 'Summer', 'Autumn', 'Winter'],
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
+    crops: {
+        parsnip: {
+            id: 'parsnip',
+            name: 'Parsnip',
+            seedCost: 10,
+            sellValue: 25,
+            growthDays: 3,
+            color: '#eccc68',
+            ripeColor: '#f1f2f6',
+            seedColor: '#b8860b'
+        },
+        berry: {
+            id: 'berry',
+            name: 'Thistleberry',
+            seedCost: 20,
+            sellValue: 55,
+            growthDays: 5,
+            color: '#ff6b81',
+            ripeColor: '#ff4757',
+            seedColor: '#cd5c5c'
+        },
+        pumpkin: {
+            id: 'pumpkin',
+            name: 'Sun-Pumpkin',
+            seedCost: 40,
+            sellValue: 120,
+            growthDays: 8,
+            color: '#ffa502',
+            ripeColor: '#ff7f50',
+            seedColor: '#d2691e'
+        }
+    },
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+    seasonMultipliers: {
+        Spring: 1.0,
+        Summer: 1.2,
+        Autumn: 0.8,
+        Winter: 0.0 // paused
+    },
+
+    seasonTints: {
+        Spring: { sky: '#dff9fb', ambient: 'rgba(255,255,255,0)' },
+        Summer: { sky: '#c7ecee', ambient: 'rgba(255,230,100,0.08)' },
+        Autumn: { sky: '#fab1a0', ambient: 'rgba(211, 84, 0, 0.12)' },
+        Winter: { sky: '#d1d8e0', ambient: 'rgba(200, 220, 255, 0.25)' }
+    }
 };
-
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
-};
-
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
-
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
