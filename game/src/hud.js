@@ -2,107 +2,174 @@ import { CONFIG } from './config.js';
 
 export const HUD = {
     draw(ctx, inventory, seasons, input) {
-        // Top-left: Coins
         ctx.save();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+
+        const currentSeason = seasons.getCurrentSeason();
+        const dayInSeason = seasons.dayInSeason;
+        const totalDays = seasons.daysPerSeason;
+        const year = seasons.year;
+
+        // Top Left: Calendar Wheel & Season Display
+        const wheelX = 75;
+        const wheelY = 75;
+        const wheelRadius = 45;
+
+        // Wheel background circle
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#b2bec3';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(wheelX, wheelY, wheelRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rotating season pointer / indicator angle
+        const seasonAngles = { 'Spring': 0, 'Summer': Math.PI / 2, 'Autumn': Math.PI, 'Winter': (3 * Math.PI) / 2 };
+        const baseAngle = seasonAngles[currentSeason] || 0;
+        const progressFraction = (dayInSeason - 1) / totalDays;
+        const pointerAngle = baseAngle + progressFraction * (Math.PI / 2);
+
+        // Draw season quadrants
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#dfe4ea';
+        ctx.beginPath();
+        ctx.moveTo(wheelX, wheelY);
+        ctx.lineTo(wheelX + wheelRadius, wheelY);
+        ctx.moveTo(wheelX, wheelY);
+        ctx.lineTo(wheelX, wheelY + wheelRadius);
+        ctx.moveTo(wheelX, wheelY);
+        ctx.lineTo(wheelX - wheelRadius, wheelY);
+        ctx.moveTo(wheelX, wheelY);
+        ctx.lineTo(wheelX, wheelY - wheelRadius);
+        ctx.stroke();
+
+        // Rotating needle
+        ctx.strokeStyle = '#e74c3c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(wheelX, wheelY);
+        ctx.lineTo(wheelX + Math.cos(pointerAngle) * (wheelRadius - 8), wheelY + Math.sin(pointerAngle) * (wheelRadius - 8));
+        ctx.stroke();
+
+        // Center pin
+        ctx.fillStyle = '#2f3640';
+        ctx.beginPath();
+        ctx.arc(wheelX, wheelY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Season & Day Text Box next to wheel
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.strokeStyle = '#b2bec3';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(20, 16, 150, 44, 10);
+        ctx.roundRect(135, 30, 240, 85, 10);
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = 'bold 20px sans-serif';
-        ctx.fillStyle = '#d4ac0d';
-        ctx.fillText(`🪙 ${inventory.coins}`, 35, 45);
+        ctx.fillStyle = '#2f3640';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(`📅 Year ${year} — ${currentSeason}`, 150, 56);
 
-        // Top-right: Season Calendar Wheel & Day
-        const wheelX = CONFIG.canvasWidth - 90;
-        const wheelY = 65;
-        const radius = 45;
+        ctx.font = '13px sans-serif';
+        ctx.fillStyle = '#57606f';
+        ctx.fillText(`Day ${dayInSeason} of ${totalDays} in Season`, 150, 78);
 
-        ctx.beginPath();
-        ctx.arc(wheelX, wheelY, radius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.fill();
-        ctx.stroke();
-
-        // Season segments (Spring, Summer, Autumn, Winter)
-        const currentSeason = seasons.getCurrentSeason();
-        const seasonsList = CONFIG.seasons;
-        for (let i = 0; i < 4; i++) {
-            const startAngle = (i * Math.PI / 2) - Math.PI / 2;
-            const endAngle = startAngle + Math.PI / 2;
-            ctx.beginPath();
-            ctx.moveTo(wheelX, wheelY);
-            ctx.arc(wheelX, wheelY, radius, startAngle, endAngle);
-            ctx.closePath();
-            if (seasonsList[i] === currentSeason) {
-                ctx.fillStyle = i === 0 ? 'rgba(85, 239, 196, 0.4)' :
-                                i === 1 ? 'rgba(253, 203, 110, 0.4)' :
-                                i === 2 ? 'rgba(225, 112, 85, 0.4)' : 'rgba(116, 185, 255, 0.4)';
-                ctx.fill();
-            }
-            ctx.stroke();
-        }
-
+        ctx.fillStyle = '#e1b12c';
         ctx.font = 'bold 12px sans-serif';
-        ctx.fillStyle = '#2d3436';
-        ctx.textAlign = 'center';
-        ctx.fillText(currentSeason.toUpperCase(), wheelX, wheelY - 5);
-        ctx.font = 'bold 14px sans-serif';
-        ctx.fillStyle = '#0984e3';
-        ctx.fillText(`Day ${seasons.day}/40`, wheelX, wheelY + 18);
+        ctx.fillText('Press [SPACE] to Advance Day ⏩', 150, 102);
 
-        // Shop Panel on Right
-        const shopX = 770;
-        const shopY = 120;
-        const shopW = 160;
-        const shopH = 240;
+        // Top Right: Coin Balance with crisp coin icon
+        const coinBoxW = 160;
+        const coinBoxH = 50;
+        const coinBoxX = CONFIG.canvasWidth - coinBoxW - 30;
+        const coinBoxY = 30;
 
-        ctx.textAlign = 'left';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.strokeStyle = '#f1c40f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(coinBoxX, coinBoxY, coinBoxW, coinBoxH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp gold coin icon
+        ctx.fillStyle = '#f39c12';
+        ctx.beginPath();
+        ctx.arc(coinBoxX + 24, coinBoxY + 25, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#d35400';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🪙', coinBoxX + 24, coinBoxY + 29);
+
+        ctx.fillStyle = '#2f3640';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${inventory.coins}`, coinBoxX + 50, coinBoxY + 31);
+
+        // Shop Panel (Right side, below coins)
+        const shopX = CONFIG.canvasWidth - 230;
+        const shopY = 95;
+        const shopW = 200;
+        const shopH = 260;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = '#b2bec3';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(shopX, shopY, shopW, shopH, 12);
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = 'bold 14px sans-serif';
-        ctx.fillStyle = '#2d3436';
-        ctx.fillText('🌱 SEED SHOP', shopX + 15, shopY + 25);
-        ctx.font = '11px sans-serif';
-        ctx.fillStyle = '#636e72';
-        ctx.fillText('Click to buy seeds', shopX + 15, shopY + 42);
+        ctx.fillStyle = '#2f3640';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🛒 SEED & CROP SHOP', shopX + shopW / 2, shopY + 26);
+        ctx.textAlign = 'left';
 
+        let itemY = shopY + 42;
         const cropKeys = Object.keys(CONFIG.crops);
-        let itemY = shopY + 55;
-        for (let i = 0; i < cropKeys.length; i++) {
-            const k = cropKeys[i];
-            const def = CONFIG.crops[k];
-            ctx.fillStyle = '#f5f6fa';
-            ctx.fillRect(shopX + 10, itemY, shopW - 20, 42);
+
+        for (const key of cropKeys) {
+            const def = CONFIG.crops[key];
+            // Item row box
+            ctx.fillStyle = '#f8f9fa';
             ctx.strokeStyle = '#dfe4ea';
-            ctx.strokeRect(shopX + 10, itemY, shopW - 20, 42);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(shopX + 10, itemY, shopW - 20, 44, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Color indicator dot
+            ctx.fillStyle = def.seedColor || '#27ae60';
+            ctx.beginPath();
+            ctx.arc(shopX + 28, itemY + 22, 10, 0, Math.PI * 2);
+            ctx.fill();
 
             ctx.fillStyle = '#2f3640';
             ctx.font = 'bold 12px sans-serif';
-            ctx.fillText(def.name, shopX + 16, itemY + 18);
+            ctx.fillText(def.name, shopX + 46, itemY + 18);
             ctx.fillStyle = '#d4ac0d';
             ctx.font = '11px sans-serif';
-            ctx.fillText(`${def.seedCost}🪙 | sell ${def.sellValue}`, shopX + 16, itemY + 34);
+            ctx.fillText(`${def.seedCost}🪙 | sell ${def.sellValue}`, shopX + 46, itemY + 34);
 
-            itemY += 46;
+            itemY += 50;
         }
 
         // Sell all button at bottom of shop
-        ctx.fillStyle = '#e1b12c';
+        ctx.fillStyle = '#f39c12';
         ctx.beginPath();
-        ctx.roundRect(shopX + 10, itemY, shopW - 20, 36, 8);
+        ctx.roundRect(shopX + 10, itemY + 4, shopW - 20, 36, 8);
         ctx.fill();
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('💰 SELL ALL CROPS', shopX + shopW / 2, itemY + 23);
+        ctx.fillText('💰 SELL ALL CROPS', shopX + shopW / 2, itemY + 27);
         ctx.textAlign = 'left';
 
         // Hotbar Bottom Center (6 slots: 3 seeds, 3 harvests)
@@ -120,7 +187,6 @@ export const HUD = {
         ctx.stroke();
 
         const slotSize = 56;
-        const slotGap = 16;
         const startSlotX = hotbarX + 16;
         const startSlotY = hotbarY + 6;
 
@@ -156,7 +222,7 @@ export const HUD = {
             const item = slotItems[i];
             ctx.fillStyle = item.color;
             ctx.beginPath();
-            ctx.arc(sx + slotSize / 2, sy + slotSize / 2 - 4, 14, 0, Math.PI * 2);
+            ctx.arc(sx + slotSize / 2, sy + slotSize / 2 - 4, 12, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = '#2d3436';
             ctx.lineWidth = 1.5;
