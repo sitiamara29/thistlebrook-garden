@@ -5,9 +5,9 @@ export const HUD = {
         ctx.save();
 
         const currentSeason = seasons.getCurrentSeason();
-        const dayInSeason = seasons.dayInSeason;
-        const totalDays = seasons.daysPerSeason;
-        const year = seasons.year;
+        const dayInSeason = seasons.dayInSeason !== undefined ? seasons.dayInSeason : (((seasons.day - 1) % CONFIG.daysPerSeason) + 1);
+        const totalDays = seasons.daysInSeason !== undefined ? seasons.daysInSeason : CONFIG.daysPerSeason;
+        const year = seasons.year !== undefined ? seasons.year : 1;
 
         // Top Left: Calendar Wheel & Season Display
         const wheelX = 75;
@@ -92,88 +92,30 @@ export const HUD = {
         ctx.fill();
         ctx.stroke();
 
-        // Crisp gold coin icon
-        ctx.fillStyle = '#f39c12';
-        ctx.beginPath();
-        ctx.arc(coinBoxX + 24, coinBoxY + 25, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#d35400';
+        // Coin Icon (Gold Circle with $ symbol)
+        const coinIconX = coinBoxX + 25;
+        const coinIconY = coinBoxY + coinBoxH / 2;
+        ctx.fillStyle = '#f1c40f';
+        ctx.strokeStyle = '#d4ac0d';
         ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(coinIconX, coinIconY, 16, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#7d6608';
+        ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🪙', coinBoxX + 24, coinBoxY + 29);
+        ctx.fillText('🪙', coinIconX, coinIconY + 6);
 
+        // Coin Text
         ctx.fillStyle = '#2f3640';
         ctx.font = 'bold 18px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`${inventory.coins}`, coinBoxX + 50, coinBoxY + 31);
+        ctx.fillText(`${inventory.coins}`, coinIconX + 26, coinIconY + 6);
 
-        // Shop Panel (Right side, below coins)
-        const shopX = CONFIG.canvasWidth - 230;
-        const shopY = 95;
-        const shopW = 200;
-        const shopH = 260;
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.strokeStyle = '#b2bec3';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(shopX, shopY, shopW, shopH, 12);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#2f3640';
-        ctx.font = 'bold 15px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('🛒 SEED & CROP SHOP', shopX + shopW / 2, shopY + 26);
-        ctx.textAlign = 'left';
-
-        let itemY = shopY + 42;
-        const cropKeys = Object.keys(CONFIG.crops);
-
-        for (const key of cropKeys) {
-            const def = CONFIG.crops[key];
-            // Item row box
-            ctx.fillStyle = '#f8f9fa';
-            ctx.strokeStyle = '#dfe4ea';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(shopX + 10, itemY, shopW - 20, 44, 6);
-            ctx.fill();
-            ctx.stroke();
-
-            // Color indicator dot
-            ctx.fillStyle = def.seedColor || '#27ae60';
-            ctx.beginPath();
-            ctx.arc(shopX + 28, itemY + 22, 10, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#2f3640';
-            ctx.font = 'bold 12px sans-serif';
-            ctx.fillText(def.name, shopX + 46, itemY + 18);
-            ctx.fillStyle = '#d4ac0d';
-            ctx.font = '11px sans-serif';
-            ctx.fillText(`${def.seedCost}🪙 | sell ${def.sellValue}`, shopX + 46, itemY + 34);
-
-            itemY += 50;
-        }
-
-        // Sell all button at bottom of shop
-        ctx.fillStyle = '#f39c12';
-        ctx.beginPath();
-        ctx.roundRect(shopX + 10, itemY + 4, shopW - 20, 36, 8);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('💰 SELL ALL CROPS', shopX + shopW / 2, itemY + 27);
-        ctx.textAlign = 'left';
-
-        // Hotbar Bottom Center (6 slots: 3 seeds, 3 harvests)
-        const hotbarW = 460;
+        // Hotbar at Bottom Center
+        const hotbarW = 6 * 64 + 16;
         const hotbarH = 68;
         const hotbarX = (CONFIG.canvasWidth - hotbarW) / 2;
         const hotbarY = CONFIG.canvasHeight - 80;

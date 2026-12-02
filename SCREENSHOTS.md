@@ -1,0 +1,3 @@
+- **Title Screen (`?shot=title&seed=1`)**: Displays the full title card for THISTLEBROOK with the game name, subtitle, complete controls list, and start prompt.
+- **Mid-Year Play Screen (`?shot=play&seed=1`)**: Stages an active farm with beds at various growth stages (sprouts, growing plants, and ripe glowing crops), a darker watered bed, inventory hotbar with nonzero seed and harvest counts, coin balance, season calendar wheel top-right, and the watering-can cursor in hand.
+- **Summary Screen (`?shot=over&seed=1`)**: Shows the end-of-year summary card featuring a large `HARVEST TOTAL` display, final coin balance, and restart prompt.
